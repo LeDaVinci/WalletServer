@@ -6,13 +6,13 @@ import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import kotlinx.serialization.json.Json
 
-fun Application.configureSerialization() {
+fun createApplicationJson(): Json = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+}
+
+fun Application.configureSerialization(json: Json) {
     install(ContentNegotiation) {
-        json(
-            Json {
-                ignoreUnknownKeys = true
-                explicitNulls = false
-            },
-        )
+        json(json)
     }
 }

@@ -4,5 +4,7 @@ services:
     environment:
       APP_ENV: local
       PORT: 8080
+      RPC_REQUEST_TIMEOUT_MILLIS: 10000
+      SEPOLIA_RPC_URL: https://ethereum-sepolia-rpc.publicnode.com
     ports:
       - "8080:8080"

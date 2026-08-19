@@ -8,3 +8,7 @@ ktor:
 
 app:
   environment: ${APP_ENV:local}
+  ethereum:
+    sepolia:
+      rpcUrl: ${SEPOLIA_RPC_URL:https://ethereum-sepolia-rpc.publicnode.com}
+      requestTimeoutMillis: ${RPC_REQUEST_TIMEOUT_MILLIS:10000}
