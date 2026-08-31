@@ -1,11 +1,14 @@
 package com.hangwang.tinywallet.server
 
+import com.hangwang.tinywallet.server.database.DatabaseHealth
 import com.hangwang.tinywallet.server.model.ApiError
 import com.hangwang.tinywallet.server.model.HealthResponse
+import com.hangwang.tinywallet.server.model.ReadinessResponse
 import com.hangwang.tinywallet.server.rpc.EthereumRpcGateway
 import com.hangwang.tinywallet.server.rpc.EthereumRpcRequest
 import com.hangwang.tinywallet.server.rpc.MAX_RPC_REQUEST_BODY_BYTES
 import com.hangwang.tinywallet.server.rpc.RpcUpstreamTimeoutException
+import com.hangwang.tinywallet.server.transaction.InMemoryTransactionRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -27,10 +30,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ApplicationTest {
+    private val healthyDatabase = DatabaseHealth { true }
+    private val transactionRepository = InMemoryTransactionRepository()
+
     @Test
     fun `health endpoint returns service status`() = testApplication {
         val gateway = StubEthereumRpcGateway()
-        application { configureApplication(gateway) }
+        application { configureApplication(gateway, healthyDatabase, transactionRepository) }
         val client = jsonClient()
 
         val response = client.get("/api/v1/health")
@@ -40,8 +46,56 @@ class ApplicationTest {
             HealthResponse(
                 status = "ok",
                 service = "tinywallet-server",
-                version = "0.2.0",
+                version = "0.5.0",
                 environment = "local",
+            ),
+            response.body(),
+        )
+    }
+
+    @Test
+    fun `readiness endpoint reports a healthy database`() = testApplication {
+        application {
+            configureApplication(StubEthereumRpcGateway(), healthyDatabase, transactionRepository)
+        }
+        val client = jsonClient()
+
+        val response = client.get("/api/v1/ready")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(
+            ReadinessResponse(
+                status = "ready",
+                service = "tinywallet-server",
+                version = "0.5.0",
+                environment = "local",
+                database = "up",
+            ),
+            response.body(),
+        )
+    }
+
+    @Test
+    fun `readiness endpoint rejects traffic when database is unavailable`() = testApplication {
+        application {
+            configureApplication(
+                StubEthereumRpcGateway(),
+                DatabaseHealth { false },
+                transactionRepository,
+            )
+        }
+        val client = jsonClient()
+
+        val response = client.get("/api/v1/ready")
+
+        assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
+        assertEquals(
+            ReadinessResponse(
+                status = "not_ready",
+                service = "tinywallet-server",
+                version = "0.5.0",
+                environment = "local",
+                database = "down",
             ),
             response.body(),
         )
@@ -55,7 +109,7 @@ class ApplicationTest {
             put("result", "0xaa36a7")
         }
         val gateway = StubEthereumRpcGateway(response = upstreamResponse)
-        application { configureApplication(gateway) }
+        application { configureApplication(gateway, healthyDatabase, transactionRepository) }
         val client = jsonClient()
         val request = EthereumRpcRequest(
             jsonrpc = "2.0",
@@ -76,7 +130,7 @@ class ApplicationTest {
     @Test
     fun `RPC method outside allowlist is rejected`() = testApplication {
         val gateway = StubEthereumRpcGateway()
-        application { configureApplication(gateway) }
+        application { configureApplication(gateway, healthyDatabase, transactionRepository) }
         val client = jsonClient()
 
         val response = client.post(RPC_PATH) {
@@ -104,7 +158,7 @@ class ApplicationTest {
     @Test
     fun `allowed RPC method with unsafe parameters is rejected`() = testApplication {
         val gateway = StubEthereumRpcGateway()
-        application { configureApplication(gateway) }
+        application { configureApplication(gateway, healthyDatabase, transactionRepository) }
         val client = jsonClient()
 
         val response = client.post(RPC_PATH) {
@@ -133,7 +187,7 @@ class ApplicationTest {
     @Test
     fun `invalid JSON-RPC version is rejected`() = testApplication {
         val gateway = StubEthereumRpcGateway()
-        application { configureApplication(gateway) }
+        application { configureApplication(gateway, healthyDatabase, transactionRepository) }
         val client = jsonClient()
 
         val response = client.post(RPC_PATH) {
@@ -162,7 +216,7 @@ class ApplicationTest {
         val gateway = StubEthereumRpcGateway(
             failure = RpcUpstreamTimeoutException(IllegalStateException("timeout")),
         )
-        application { configureApplication(gateway) }
+        application { configureApplication(gateway, healthyDatabase, transactionRepository) }
         val client = jsonClient()
 
         val response = client.post(RPC_PATH) {
@@ -188,7 +242,9 @@ class ApplicationTest {
 
     @Test
     fun `oversized RPC body is rejected`() = testApplication {
-        application { configureApplication(StubEthereumRpcGateway()) }
+        application {
+            configureApplication(StubEthereumRpcGateway(), healthyDatabase, transactionRepository)
+        }
         val client = jsonClient()
 
         val response = client.post(RPC_PATH) {
@@ -208,7 +264,9 @@ class ApplicationTest {
 
     @Test
     fun `unknown route returns structured error`() = testApplication {
-        application { configureApplication(StubEthereumRpcGateway()) }
+        application {
+            configureApplication(StubEthereumRpcGateway(), healthyDatabase, transactionRepository)
+        }
         val client = jsonClient()
 
         val response = client.get("/missing")

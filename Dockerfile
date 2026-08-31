@@ -1,7 +1,8 @@
 FROM gradle:9.4.1-jdk17 AS build
 WORKDIR /workspace
 COPY . .
-RUN gradle buildFatJar --no-daemon
+RUN --mount=type=cache,target=/home/gradle/.gradle \
+    gradle buildFatJar --no-daemon
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app

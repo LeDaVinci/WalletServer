@@ -6,6 +6,7 @@ import com.hangwang.tinywallet.server.rpc.RpcUpstreamHttpException
 import com.hangwang.tinywallet.server.rpc.RpcUpstreamInvalidResponseException
 import com.hangwang.tinywallet.server.rpc.RpcUpstreamTimeoutException
 import com.hangwang.tinywallet.server.rpc.RpcUpstreamUnavailableException
+import com.hangwang.tinywallet.server.transaction.TransactionConflictException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.call
@@ -44,6 +45,16 @@ fun Application.configureHTTP() {
                 ApiError(
                     code = "PAYLOAD_TOO_LARGE",
                     message = "Request body is too large",
+                ),
+            )
+        }
+
+        exception<TransactionConflictException> { call, _ ->
+            call.respond(
+                HttpStatusCode.Conflict,
+                ApiError(
+                    code = "TRANSACTION_CONFLICT",
+                    message = "Transaction hash already exists with different data",
                 ),
             )
         }

@@ -8,7 +8,19 @@ ktor:
 
 app:
   environment: ${APP_ENV:local}
+  database:
+    jdbcUrl: ${DATABASE_URL:jdbc:postgresql://localhost:5432/tinywallet}
+    username: ${DATABASE_USER:tinywallet}
+    password: ${DATABASE_PASSWORD:tinywallet}
+    maximumPoolSize: ${DATABASE_MAX_POOL_SIZE:10}
+    connectionTimeoutMillis: ${DATABASE_CONNECTION_TIMEOUT_MILLIS:5000}
   ethereum:
     sepolia:
       rpcUrl: ${SEPOLIA_RPC_URL:https://ethereum-sepolia-rpc.publicnode.com}
       requestTimeoutMillis: ${RPC_REQUEST_TIMEOUT_MILLIS:10000}
+  transactions:
+    pendingSync:
+      enabled: ${PENDING_SYNC_ENABLED:true}
+      chainId: ${PENDING_SYNC_CHAIN_ID:11155111}
+      intervalMillis: ${PENDING_SYNC_INTERVAL_MILLIS:15000}
+      batchSize: ${PENDING_SYNC_BATCH_SIZE:100}
