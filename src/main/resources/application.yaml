@@ -24,3 +24,7 @@ app:
       chainId: ${PENDING_SYNC_CHAIN_ID:11155111}
       intervalMillis: ${PENDING_SYNC_INTERVAL_MILLIS:15000}
       batchSize: ${PENDING_SYNC_BATCH_SIZE:100}
+  assets:
+    priceBaseUrl: ${ASSET_PRICE_BASE_URL:https://api.coingecko.com/api/v3}
+    requestTimeoutMillis: ${ASSET_PRICE_REQUEST_TIMEOUT_MILLIS:5000}
+    cacheTtlSeconds: ${ASSET_PRICE_CACHE_TTL_SECONDS:60}

@@ -1,5 +1,7 @@
 package com.hangwang.tinywallet.server.plugins
 
+import com.hangwang.tinywallet.server.asset.AssetCatalogService
+import com.hangwang.tinywallet.server.asset.assetRoutes
 import com.hangwang.tinywallet.server.database.DatabaseHealth
 import com.hangwang.tinywallet.server.model.HealthResponse
 import com.hangwang.tinywallet.server.model.ReadinessResponse
@@ -17,12 +19,13 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 
 private const val SERVICE_NAME = "tinywallet-server"
-private const val SERVICE_VERSION = "0.5.0"
+private const val SERVICE_VERSION = "0.6.0"
 
 fun Application.configureRouting(
     ethereumRpcGateway: EthereumRpcGateway,
     databaseHealth: DatabaseHealth,
     transactionRepository: TransactionRepository,
+    assetCatalogService: AssetCatalogService,
 ) {
     val appEnvironment = environment.config.stringOrDefault("app.environment", "local")
 
@@ -58,6 +61,7 @@ fun Application.configureRouting(
 
             ethereumRpcRoutes(ethereumRpcGateway)
             transactionRoutes(transactionRepository)
+            assetRoutes(assetCatalogService)
         }
     }
 }

@@ -46,7 +46,7 @@ class ApplicationTest {
             HealthResponse(
                 status = "ok",
                 service = "tinywallet-server",
-                version = "0.5.0",
+                version = "0.6.0",
                 environment = "local",
             ),
             response.body(),
@@ -67,7 +67,7 @@ class ApplicationTest {
             ReadinessResponse(
                 status = "ready",
                 service = "tinywallet-server",
-                version = "0.5.0",
+                version = "0.6.0",
                 environment = "local",
                 database = "up",
             ),
@@ -93,7 +93,7 @@ class ApplicationTest {
             ReadinessResponse(
                 status = "not_ready",
                 service = "tinywallet-server",
-                version = "0.5.0",
+                version = "0.6.0",
                 environment = "local",
                 database = "down",
             ),

@@ -1,5 +1,6 @@
 package com.hangwang.tinywallet.server.plugins
 
+import com.hangwang.tinywallet.server.asset.AssetPriceUpstreamException
 import com.hangwang.tinywallet.server.model.ApiError
 import com.hangwang.tinywallet.server.model.ApiException
 import com.hangwang.tinywallet.server.rpc.RpcUpstreamHttpException
@@ -55,6 +56,17 @@ fun Application.configureHTTP() {
                 ApiError(
                     code = "TRANSACTION_CONFLICT",
                     message = "Transaction hash already exists with different data",
+                ),
+            )
+        }
+
+        exception<AssetPriceUpstreamException> { call, cause ->
+            call.application.environment.log.warn("Asset price upstream unavailable", cause)
+            call.respond(
+                HttpStatusCode.BadGateway,
+                ApiError(
+                    code = "PRICE_UPSTREAM_UNAVAILABLE",
+                    message = "Asset price is temporarily unavailable",
                 ),
             )
         }

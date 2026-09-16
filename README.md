@@ -15,6 +15,8 @@ TinyWallet 的 Kotlin/Ktor 后端。Chapter 6 按 `RPC Proxy → PostgreSQL/Expo
 - 基于 Exposed 的交易 Repository
 - 交易记录幂等写入、详情查询与地址分页查询 API
 - Pending 交易后台轮询、Receipt 解析及 Confirmed/Failed 状态同步
+- Sepolia ETH 资产元数据与 USD 市场价格 API
+- CoinGecko 价格上游、60 秒请求缓存与上游异常时的过期缓存降级
 - 单笔同步失败隔离、批次轮转和服务重启恢复
 - 存活检查 `/health` 与数据库就绪检查 `/ready`
 - Ktor 集成测试
@@ -42,7 +44,7 @@ curl http://localhost:18080/api/v1/ready
 {
   "status": "ok",
   "service": "tinywallet-server",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "environment": "local"
 }
 ```
@@ -53,7 +55,7 @@ curl http://localhost:18080/api/v1/ready
 {
   "status": "ready",
   "service": "tinywallet-server",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "environment": "local",
   "database": "up"
 }
@@ -111,6 +113,14 @@ curl 'http://localhost:18080/api/v1/transactions/0x00000000000000000000000000000
 
 Server 仅存储公开的链上交易元数据，不接收助记词、私钥或签名原文。
 
+## 资产 API
+
+```bash
+curl 'http://localhost:18080/api/v1/assets/native?chainId=11155111&currency=usd'
+```
+
+返回 ETH 名称、符号、精度、USD 价格、价格更新时间和 `priceStale`。价格在内存缓存 60 秒；上游失败且存在历史缓存时返回缓存并标记 `priceStale=true`。
+
 ## 测试
 
 ```bash
@@ -145,6 +155,9 @@ Flyway 在 Server 启动时自动执行 `src/main/resources/db/migration` 中尚
 | `DATABASE_CONNECTION_TIMEOUT_MILLIS` | `5000` | 获取连接超时，范围 250–60000 ms |
 | `SEPOLIA_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` | Sepolia 上游 RPC |
 | `RPC_REQUEST_TIMEOUT_MILLIS` | `10000` | 上游请求超时 |
+| `ASSET_PRICE_BASE_URL` | `https://api.coingecko.com/api/v3` | CoinGecko Public API 地址 |
+| `ASSET_PRICE_REQUEST_TIMEOUT_MILLIS` | `5000` | 价格上游请求超时 |
+| `ASSET_PRICE_CACHE_TTL_SECONDS` | `60` | 价格内存缓存有效期 |
 | `PENDING_SYNC_ENABLED` | `true` | 是否启动 Pending 交易同步 |
 | `PENDING_SYNC_CHAIN_ID` | `11155111` | 同步的链 ID，默认 Sepolia |
 | `PENDING_SYNC_INTERVAL_MILLIS` | `15000` | 同步间隔，范围 1000–3600000 ms |
@@ -152,6 +165,6 @@ Flyway 在 Server 启动时自动执行 `src/main/resources/db/migration` 中尚
 
 ## 下一步
 
-1. 将 App 本地交易历史与 Server API 串联。
-2. 增加资产元数据和缓存。
-3. 增加 Server 集成测试和 CI。
+1. 增加 Server CI。
+2. 增加生产环境限流、指标与告警。
+3. 为 ERC-20 扩展资产目录。
