@@ -1,8 +1,9 @@
 .git
-.gradle
 .idea
-.kotlin
+.gradle
 build
-out
+bin
+coverage.out
 *.iml
 .env
+.DS_Store
